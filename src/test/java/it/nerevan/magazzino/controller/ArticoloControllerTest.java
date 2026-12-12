@@ -30,6 +30,7 @@ import it.nerevan.magazzino.dto.ArticoloResponse;
 import it.nerevan.magazzino.exception.ArticoloNonTrovatoException;
 import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
 import it.nerevan.magazzino.service.ArticoloService;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @WebMvcTest(ArticoloController.class)
 class ArticoloControllerTest {
@@ -202,5 +203,17 @@ class ArticoloControllerTest {
         mockMvc.perform(delete("/api/articoli/99"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Articolo non trovato"));
+    }
+
+    @Test
+    void creaConViolazioneVincoloDatabaseRestituisce409() throws Exception {
+        when(articoloService.crea(any()))
+                .thenThrow(new DataIntegrityViolationException("Duplicate entry"));
+
+        mockMvc.perform(post("/api/articoli")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON_VALIDO))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflitto sui dati"));
     }
 }

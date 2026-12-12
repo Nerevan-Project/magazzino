@@ -1,10 +1,6 @@
 package it.nerevan.magazzino.service;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.stereotype.Service;
 
@@ -13,15 +9,19 @@ import it.nerevan.magazzino.dto.ArticoloResponse;
 import it.nerevan.magazzino.exception.ArticoloNonTrovatoException;
 import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
 import it.nerevan.magazzino.model.Articolo;
+import it.nerevan.magazzino.repository.ArticoloRepository;
 
 @Service
 public class ArticoloService {
 
-    private final Map<Long, Articolo> articoli = new ConcurrentHashMap<>();
-    private final AtomicLong sequenza = new AtomicLong();
+    private final ArticoloRepository articoloRepository;
+
+    public ArticoloService(ArticoloRepository articoloRepository) {
+        this.articoloRepository = articoloRepository;
+    }
 
     public List<ArticoloResponse> trovaTutti() {
-        return articoli.values().stream()
+        return articoloRepository.findAll().stream()
                 .map(this::toResponse)
                 .toList();
     }
@@ -33,11 +33,10 @@ public class ArticoloService {
     public ArticoloResponse crea(ArticoloRequest request) {
         verificaCodiceLibero(request.codice(), null);
 
-        Long id = sequenza.incrementAndGet();
-        Articolo articolo = new Articolo(id, request.codice(), request.descrizione(),
+        Articolo articolo = new Articolo(request.codice(), request.descrizione(),
                 request.unitaMisura(), request.prezzo());
-        articoli.put(id, articolo);
-        return toResponse(articolo);
+        Articolo salvato = articoloRepository.save(articolo);
+        return toResponse(salvato);
     }
 
     public ArticoloResponse aggiorna(Long id, ArticoloRequest request) {
@@ -48,24 +47,25 @@ public class ArticoloService {
         articolo.setDescrizione(request.descrizione());
         articolo.setUnitaMisura(request.unitaMisura());
         articolo.setPrezzo(request.prezzo());
-        return toResponse(articolo);
+        return toResponse(articoloRepository.save(articolo));
     }
 
     public void elimina(Long id) {
-        if (articoli.remove(id) == null) {
+        if (!articoloRepository.existsById(id)) {
             throw new ArticoloNonTrovatoException(id);
         }
+        articoloRepository.deleteById(id);
     }
 
     private Articolo cercaArticolo(Long id) {
-        return Optional.ofNullable(articoli.get(id))
+        return articoloRepository.findById(id)
                 .orElseThrow(() -> new ArticoloNonTrovatoException(id));
     }
 
     private void verificaCodiceLibero(String codice, Long idDaEscludere) {
-        boolean giaUsato = articoli.values().stream()
-                .anyMatch(a -> a.getCodice().equalsIgnoreCase(codice)
-                        && !a.getId().equals(idDaEscludere));
+        boolean giaUsato = (idDaEscludere == null)
+                ? articoloRepository.existsByCodiceIgnoreCase(codice)
+                : articoloRepository.existsByCodiceIgnoreCaseAndIdNot(codice, idDaEscludere);
         if (giaUsato) {
             throw new CodiceArticoloDuplicatoException(codice);
         }

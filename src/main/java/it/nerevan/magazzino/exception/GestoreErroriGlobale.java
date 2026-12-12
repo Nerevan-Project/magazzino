@@ -10,6 +10,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @RestControllerAdvice
 public class GestoreErroriGlobale {
@@ -47,6 +48,14 @@ public class GestoreErroriGlobale {
     public ProblemDetail gestisciCodiceDuplicato(CodiceArticoloDuplicatoException ex) {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problema.setTitle("Codice articolo duplicato");
+        return problema;
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail gestisciViolazioneVincolo(DataIntegrityViolationException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "L'operazione viola un vincolo del database (ad esempio un codice già esistente)");
+        problema.setTitle("Conflitto sui dati");
         return problema;
     }
 }

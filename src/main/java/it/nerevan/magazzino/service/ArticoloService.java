@@ -1,12 +1,11 @@
 package it.nerevan.magazzino.service;
 
-import java.util.List;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.nerevan.magazzino.dto.ArticoloRequest;
 import it.nerevan.magazzino.dto.ArticoloResponse;
+import it.nerevan.magazzino.dto.PaginaResponse;
 import it.nerevan.magazzino.exception.ArticoloNonTrovatoException;
 import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
 import it.nerevan.magazzino.exception.RiferimentoNonValidoException;
@@ -16,6 +15,9 @@ import it.nerevan.magazzino.model.Ubicazione;
 import it.nerevan.magazzino.repository.ArticoloRepository;
 import it.nerevan.magazzino.repository.CategoriaRepository;
 import it.nerevan.magazzino.repository.UbicazioneRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import it.nerevan.magazzino.dto.PaginaResponse;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,10 +35,10 @@ public class ArticoloService {
         this.ubicazioneRepository = ubicazioneRepository;
     }
 
-    public List<ArticoloResponse> trovaTutti() {
-        return articoloRepository.findAll().stream()
-                .map(this::toResponse)
-                .toList();
+    public PaginaResponse<ArticoloResponse> cerca(String testo, String categoria, Pageable pageable) {
+        Page<ArticoloResponse> pagina = articoloRepository.cerca(testo, categoria, pageable)
+                .map(this::toResponse);
+        return PaginaResponse.da(pagina);
     }
 
     public ArticoloResponse trovaPerId(Long id) {

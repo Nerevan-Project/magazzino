@@ -1,8 +1,10 @@
 package it.nerevan.magazzino.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -19,19 +21,22 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import it.nerevan.magazzino.dto.ArticoloRequest;
 import it.nerevan.magazzino.dto.ArticoloResponse;
+import it.nerevan.magazzino.dto.PaginaResponse;
 import it.nerevan.magazzino.exception.ArticoloNonTrovatoException;
 import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
 import it.nerevan.magazzino.exception.RiferimentoNonValidoException;
 import it.nerevan.magazzino.service.ArticoloService;
-import org.springframework.dao.DataIntegrityViolationException;
 
 @WebMvcTest(ArticoloController.class)
 class ArticoloControllerTest {
@@ -59,15 +64,57 @@ class ArticoloControllerTest {
 
     // ---------- GET ----------
 
+   @Test
+    void cercaRestituisce200ConLaPagina() throws Exception {
+        PaginaResponse<ArticoloResponse> pagina =
+                new PaginaResponse<>(List.of(risposta(1L), risposta(2L)), 0, 20, 2, 1);
+        when(articoloService.cerca(eq("vite"), eq("MINUT"), any(Pageable.class))).thenReturn(pagina);
+
+        mockMvc.perform(get("/api/articoli")
+                        .param("testo", "vite")
+                        .param("categoria", "MINUT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenuto", hasSize(2)))
+                .andExpect(jsonPath("$.contenuto[0].id").value(1))
+                .andExpect(jsonPath("$.contenuto[1].id").value(2))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.totaleElementi").value(2))
+                .andExpect(jsonPath("$.totalePagine").value(1));
+    }
+
     @Test
-    void trovaTuttiRestituisce200ConLaLista() throws Exception {
-        when(articoloService.trovaTutti()).thenReturn(List.of(risposta(1L), risposta(2L)));
+    void cercaSenzaParametriUsaPaginaZeroDimensione20OrdinataPerCodice() throws Exception {
+        when(articoloService.cerca(any(), any(), any(Pageable.class)))
+                .thenReturn(new PaginaResponse<>(List.of(), 0, 20, 0, 0));
 
         mockMvc.perform(get("/api/articoli"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[1].id").value(2));
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(articoloService).cerca(isNull(), isNull(), captor.capture());
+        Pageable usato = captor.getValue();
+        assertThat(usato.getPageNumber()).isZero();
+        assertThat(usato.getPageSize()).isEqualTo(20);
+        assertThat(usato.getSort().getOrderFor("codice")).isNotNull();
+    }
+
+    @Test
+    void cercaPassaAlServiceIParametriDiPaginaEOrdinamento() throws Exception {
+        when(articoloService.cerca(any(), any(), any(Pageable.class)))
+                .thenReturn(new PaginaResponse<>(List.of(), 2, 5, 0, 0));
+
+        mockMvc.perform(get("/api/articoli")
+                        .param("page", "2")
+                        .param("size", "5")
+                        .param("sort", "prezzo,desc"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(articoloService).cerca(isNull(), isNull(), captor.capture());
+        Pageable usato = captor.getValue();
+        assertThat(usato.getPageNumber()).isEqualTo(2);
+        assertThat(usato.getPageSize()).isEqualTo(5);
+        assertThat(usato.getSort().getOrderFor("prezzo").isDescending()).isTrue();
     }
 
     @Test

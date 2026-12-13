@@ -1,8 +1,9 @@
 package it.nerevan.magazzino.controller;
 
 import java.net.URI;
-import java.util.List;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,12 +13,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import it.nerevan.magazzino.dto.ArticoloRequest;
 import it.nerevan.magazzino.dto.ArticoloResponse;
+import it.nerevan.magazzino.dto.PaginaResponse;
 import it.nerevan.magazzino.service.ArticoloService;
 import jakarta.validation.Valid;
 
@@ -32,8 +35,11 @@ public class ArticoloController {
     }
 
     @GetMapping
-    public List<ArticoloResponse> trovaTutti() {
-        return articoloService.trovaTutti();
+    public PaginaResponse<ArticoloResponse> cerca(
+            @RequestParam(required = false) String testo,
+            @RequestParam(required = false) String categoria,
+            @PageableDefault(size = 20, sort = "codice") Pageable pageable) {
+        return articoloService.cerca(testo, categoria, pageable);
     }
 
     @GetMapping("/{id}")

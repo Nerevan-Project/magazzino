@@ -9,10 +9,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.nerevan.magazzino.dto.ArticoloRequest;
 import it.nerevan.magazzino.dto.ArticoloResponse;
+import it.nerevan.magazzino.dto.PaginaResponse;
 import it.nerevan.magazzino.exception.ArticoloNonTrovatoException;
 import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
 import it.nerevan.magazzino.exception.RiferimentoNonValidoException;
@@ -24,6 +28,7 @@ import it.nerevan.magazzino.repository.UbicazioneRepository;
 class ArticoloServiceTest {
 
     private static final Long ID_INESISTENTE = 999_999L;
+    private static final Pageable PRIMA_PAGINA = PageRequest.of(0, 20);
 
     @Autowired
     private ArticoloService service;
@@ -62,14 +67,62 @@ class ArticoloServiceTest {
         assertThat(creato.ubicazioneCodice()).isNull();
     }
 
-    @Test
-    void trovaTuttiRestituisceAncheIDatiNuovi() {
-        int prima = service.trovaTutti().size();
+     @Test
+    void cercaSenzaFiltriContaAncheIDatiNuovi() {
+        long prima = service.cerca(null, null, PRIMA_PAGINA).totaleElementi();
 
         service.crea(richiesta("TST-001"));
         service.crea(richiesta("TST-002"));
 
-        assertThat(service.trovaTutti()).hasSize(prima + 2);
+        assertThat(service.cerca(null, null, PRIMA_PAGINA).totaleElementi()).isEqualTo(prima + 2);
+    }
+
+    @Test
+    void cercaPerTestoTrovaSiaNelCodiceCheNellaDescrizione() {
+        service.crea(richiesta("TST-001"));
+        service.crea(new ArticoloRequest("TST-002", "Reggetta TSTXYZ", "RT", new BigDecimal("3.00"),
+                idCategoriaImballi, null));
+
+        // "tst-00" è nel codice di entrambi (e il confronto non distingue maiuscole/minuscole)
+        assertThat(service.cerca("tst-00", null, PRIMA_PAGINA).totaleElementi()).isEqualTo(2);
+        // "tstxyz" è solo nella descrizione del secondo
+        PaginaResponse<ArticoloResponse> risultato = service.cerca("tstxyz", null, PRIMA_PAGINA);
+        assertThat(risultato.contenuto())
+                .extracting(ArticoloResponse::codice)
+                .containsExactly("TST-002");
+    }
+
+    @Test
+    void cercaPerCategoriaFiltraSoloQuellaCategoria() {
+        service.crea(richiesta("TST-001"));   // categoria IMBALLI
+
+        assertThat(service.cerca("TST-", "IMBALLI", PRIMA_PAGINA).totaleElementi()).isEqualTo(1);
+        assertThat(service.cerca("TST-", "MINUT", PRIMA_PAGINA).totaleElementi()).isZero();
+    }
+
+    @Test
+    void cercaRispettaDimensioneDellaPaginaEOrdinamento() {
+        service.crea(richiesta("TST-003"));
+        service.crea(richiesta("TST-001"));
+        service.crea(richiesta("TST-002"));
+
+        PaginaResponse<ArticoloResponse> pagina0 =
+                service.cerca("TST-", null, PageRequest.of(0, 2, Sort.by("codice")));
+
+        assertThat(pagina0.contenuto())
+                .extracting(ArticoloResponse::codice)
+                .containsExactly("TST-001", "TST-002");
+        assertThat(pagina0.pagina()).isZero();
+        assertThat(pagina0.dimensione()).isEqualTo(2);
+        assertThat(pagina0.totaleElementi()).isEqualTo(3);
+        assertThat(pagina0.totalePagine()).isEqualTo(2);
+
+        PaginaResponse<ArticoloResponse> pagina1 =
+                service.cerca("TST-", null, PageRequest.of(1, 2, Sort.by("codice")));
+
+        assertThat(pagina1.contenuto())
+                .extracting(ArticoloResponse::codice)
+                .containsExactly("TST-003");
     }
 
     @Test

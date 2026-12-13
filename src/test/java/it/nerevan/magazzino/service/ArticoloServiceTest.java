@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,6 +15,9 @@ import it.nerevan.magazzino.dto.ArticoloRequest;
 import it.nerevan.magazzino.dto.ArticoloResponse;
 import it.nerevan.magazzino.exception.ArticoloNonTrovatoException;
 import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
+import it.nerevan.magazzino.exception.RiferimentoNonValidoException;
+import it.nerevan.magazzino.repository.CategoriaRepository;
+import it.nerevan.magazzino.repository.UbicazioneRepository;
 
 @SpringBootTest
 @Transactional
@@ -24,8 +28,25 @@ class ArticoloServiceTest {
     @Autowired
     private ArticoloService service;
 
+    @Autowired
+    private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private UbicazioneRepository ubicazioneRepository;
+
+    private Long idCategoriaImballi;
+    private Long idUbicazioneA0101;
+
+    @BeforeEach
+    void leggiDatiDiRiferimento() {
+        // categorie e ubicazioni arrivano dalla migrazione V2: cerco gli id per codice
+        idCategoriaImballi = categoriaRepository.findByCodice("IMBALLI").orElseThrow().getId();
+        idUbicazioneA0101 = ubicazioneRepository.findByCodice("A-01-01").orElseThrow().getId();
+    }
+
     private ArticoloRequest richiesta(String codice) {
-        return new ArticoloRequest(codice, "Pallet EPAL 80x120", "PZ", new BigDecimal("12.50"));
+        return new ArticoloRequest(codice, "Pallet EPAL 80x120", "PZ", new BigDecimal("12.50"),
+                idCategoriaImballi, null);
     }
 
     @Test
@@ -37,6 +58,8 @@ class ArticoloServiceTest {
         assertThat(creato.descrizione()).isEqualTo("Pallet EPAL 80x120");
         assertThat(creato.unitaMisura()).isEqualTo("PZ");
         assertThat(creato.prezzo()).isEqualByComparingTo("12.50");
+        assertThat(creato.categoriaCodice()).isEqualTo("IMBALLI");
+        assertThat(creato.ubicazioneCodice()).isNull();
     }
 
     @Test
@@ -69,13 +92,14 @@ class ArticoloServiceTest {
     void aggiornaModificaIDati() {
         ArticoloResponse creato = service.crea(richiesta("TST-001"));
         ArticoloRequest modifica = new ArticoloRequest("TST-001", "Pallet EPAL usato", "PZ",
-                new BigDecimal("8.00"));
+                new BigDecimal("8.00"), idCategoriaImballi, idUbicazioneA0101);
 
         ArticoloResponse aggiornato = service.aggiorna(creato.id(), modifica);
 
         assertThat(aggiornato.id()).isEqualTo(creato.id());
         assertThat(aggiornato.descrizione()).isEqualTo("Pallet EPAL usato");
         assertThat(aggiornato.prezzo()).isEqualByComparingTo("8.00");
+        assertThat(aggiornato.ubicazioneCodice()).isEqualTo("A-01-01");
     }
 
     @Test
@@ -124,5 +148,25 @@ class ArticoloServiceTest {
 
         assertThatThrownBy(() -> service.aggiorna(secondo.id(), richiesta("TST-001")))
                 .isInstanceOf(CodiceArticoloDuplicatoException.class);
+    }
+
+    @Test
+    void creaConCategoriaInesistenteLanciaEccezione() {
+        ArticoloRequest request = new ArticoloRequest("TST-001", "Pallet EPAL 80x120", "PZ",
+                new BigDecimal("12.50"), ID_INESISTENTE, null);
+
+        assertThatThrownBy(() -> service.crea(request))
+                .isInstanceOf(RiferimentoNonValidoException.class)
+                .hasMessage("Categoria con id 999999 inesistente");
+    }
+
+    @Test
+    void creaConUbicazioneInesistenteLanciaEccezione() {
+        ArticoloRequest request = new ArticoloRequest("TST-001", "Pallet EPAL 80x120", "PZ",
+                new BigDecimal("12.50"), idCategoriaImballi, ID_INESISTENTE);
+
+        assertThatThrownBy(() -> service.crea(request))
+                .isInstanceOf(RiferimentoNonValidoException.class)
+                .hasMessage("Ubicazione con id 999999 inesistente");
     }
 }

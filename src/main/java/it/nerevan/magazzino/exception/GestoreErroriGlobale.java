@@ -58,4 +58,11 @@ public class GestoreErroriGlobale {
         problema.setTitle("Conflitto sui dati");
         return problema;
     }
+
+    @ExceptionHandler(RiferimentoNonValidoException.class)
+    public ProblemDetail gestisciRiferimentoNonValido(RiferimentoNonValidoException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problema.setTitle("Riferimento non valido");
+        return problema;
+    }
 }

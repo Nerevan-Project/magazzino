@@ -25,6 +25,11 @@ public record ArticoloRequest(
         @NotNull(message = "Il prezzo è obbligatorio")
         @Positive(message = "Il prezzo deve essere maggiore di zero")
         @Digits(integer = 8, fraction = 2, message = "Il prezzo può avere al massimo 8 cifre intere e 2 decimali")
-        BigDecimal prezzo
+        BigDecimal prezzo,
+
+        @NotNull(message = "La categoria è obbligatoria")
+        Long categoriaId,
+
+        Long ubicazioneId
 ) {
 }

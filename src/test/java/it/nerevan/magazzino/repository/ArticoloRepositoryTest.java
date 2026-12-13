@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import it.nerevan.magazzino.model.Articolo;
+import it.nerevan.magazzino.model.Categoria;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -20,8 +22,18 @@ class ArticoloRepositoryTest {
     @Autowired
     private ArticoloRepository repository;
 
+    @Autowired
+    private CategoriaRepository categoriaRepository;
+
+    private Categoria categoriaGenerica;
+
+    @BeforeEach
+    void leggiCategoria() {
+        categoriaGenerica = categoriaRepository.findByCodice("GEN").orElseThrow();
+    }
+
     private Articolo articolo(String codice) {
-        return new Articolo(codice, "Articolo di test", "PZ", new BigDecimal("1.00"));
+        return new Articolo(codice, "Articolo di test", "PZ", new BigDecimal("1.00"), categoriaGenerica);
     }
 
     @Test

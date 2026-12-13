@@ -29,6 +29,7 @@ import it.nerevan.magazzino.dto.ArticoloRequest;
 import it.nerevan.magazzino.dto.ArticoloResponse;
 import it.nerevan.magazzino.exception.ArticoloNonTrovatoException;
 import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
+import it.nerevan.magazzino.exception.RiferimentoNonValidoException;
 import it.nerevan.magazzino.service.ArticoloService;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -40,7 +41,8 @@ class ArticoloControllerTest {
               "codice": "ART-001",
               "descrizione": "Pallet EPAL 80x120",
               "unitaMisura": "PZ",
-              "prezzo": 12.50
+              "prezzo": 12.50,
+              "categoriaId": 3
             }
             """;
 
@@ -51,7 +53,8 @@ class ArticoloControllerTest {
     private ArticoloService articoloService;
 
     private ArticoloResponse risposta(Long id) {
-        return new ArticoloResponse(id, "ART-001", "Pallet EPAL 80x120", "PZ", new BigDecimal("12.50"));
+        return new ArticoloResponse(id, "ART-001", "Pallet EPAL 80x120", "PZ", new BigDecimal("12.50"),
+                "IMBALLI", "Materiale da imballo", "A-01-01");
     }
 
     // ---------- GET ----------
@@ -75,7 +78,9 @@ class ArticoloControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.codice").value("ART-001"))
-                .andExpect(jsonPath("$.prezzo").value(12.5));
+                .andExpect(jsonPath("$.prezzo").value(12.5))
+                .andExpect(jsonPath("$.categoriaCodice").value("IMBALLI"))
+                .andExpect(jsonPath("$.ubicazioneCodice").value("A-01-01"));
     }
 
     @Test
@@ -124,6 +129,7 @@ class ArticoloControllerTest {
                 .andExpect(jsonPath("$.errori.codice").value("Il codice è obbligatorio"))
                 .andExpect(jsonPath("$.errori.descrizione").value("La descrizione è obbligatoria"))
                 .andExpect(jsonPath("$.errori.prezzo").value("Il prezzo deve essere maggiore di zero"))
+                .andExpect(jsonPath("$.errori.categoriaId").value("La categoria è obbligatoria"))
                 .andExpect(jsonPath("$.errori.unitaMisura").doesNotExist());
 
         verify(articoloService, never()).crea(any());
@@ -215,5 +221,18 @@ class ArticoloControllerTest {
                         .content(JSON_VALIDO))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Conflitto sui dati"));
+    }
+
+    @Test
+    void creaConCategoriaInesistenteRestituisce400() throws Exception {
+        when(articoloService.crea(any(ArticoloRequest.class)))
+                .thenThrow(new RiferimentoNonValidoException("Categoria", 3L));
+
+        mockMvc.perform(post("/api/articoli")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON_VALIDO))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Riferimento non valido"))
+                .andExpect(jsonPath("$.detail").value("Categoria con id 3 inesistente"));
     }
 }

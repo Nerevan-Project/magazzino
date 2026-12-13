@@ -4,9 +4,12 @@ import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -29,15 +32,25 @@ public class Articolo {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal prezzo;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "categoria_id", nullable = false)
+    private Categoria categoria;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ubicazione_id")
+    private Ubicazione ubicazione;
+
     protected Articolo() {
         // richiesto da JPA
     }
 
-    public Articolo(String codice, String descrizione, String unitaMisura, BigDecimal prezzo) {
+    public Articolo(String codice, String descrizione, String unitaMisura, BigDecimal prezzo,
+                    Categoria categoria) {
         this.codice = codice;
         this.descrizione = descrizione;
         this.unitaMisura = unitaMisura;
         this.prezzo = prezzo;
+        this.categoria = categoria;
     }
 
     public Long getId() {
@@ -74,5 +87,21 @@ public class Articolo {
 
     public void setPrezzo(BigDecimal prezzo) {
         this.prezzo = prezzo;
+    }
+
+    public Categoria getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(Categoria categoria) {
+        this.categoria = categoria;
+    }
+
+    public Ubicazione getUbicazione() {
+        return ubicazione;
+    }
+
+    public void setUbicazione(Ubicazione ubicazione) {
+        this.ubicazione = ubicazione;
     }
 }

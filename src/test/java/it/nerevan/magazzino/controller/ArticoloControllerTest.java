@@ -57,9 +57,9 @@ class ArticoloControllerTest {
     @MockitoBean
     private ArticoloService articoloService;
 
-    private ArticoloResponse risposta(Long id) {
+        private ArticoloResponse risposta(Long id) {
         return new ArticoloResponse(id, "ART-001", "Pallet EPAL 80x120", "PZ", new BigDecimal("12.50"),
-                "IMBALLI", "Materiale da imballo", "A-01-01");
+                "IMBALLI", "Materiale da imballo");
     }
 
     // ---------- GET ----------
@@ -126,8 +126,7 @@ class ArticoloControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.codice").value("ART-001"))
                 .andExpect(jsonPath("$.prezzo").value(12.5))
-                .andExpect(jsonPath("$.categoriaCodice").value("IMBALLI"))
-                .andExpect(jsonPath("$.ubicazioneCodice").value("A-01-01"));
+                .andExpect(jsonPath("$.categoriaCodice").value("IMBALLI"));
     }
 
     @Test

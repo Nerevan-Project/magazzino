@@ -8,5 +8,6 @@ import it.nerevan.magazzino.model.Ubicazione;
 
 public interface UbicazioneRepository extends JpaRepository<Ubicazione, Long> {
 
-    Optional<Ubicazione> findByCodice(String codice);
+    Optional<Ubicazione> findByMagazzinoCodiceAndCorsiaAndColonnaAndPiano(
+            String codiceMagazzino, String corsia, String colonna, String piano);
 }

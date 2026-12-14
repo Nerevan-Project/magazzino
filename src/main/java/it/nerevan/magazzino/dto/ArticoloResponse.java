@@ -9,7 +9,6 @@ public record ArticoloResponse(
         String unitaMisura,
         BigDecimal prezzo,
         String categoriaCodice,
-        String categoriaDescrizione,
-        String ubicazioneCodice
+        String categoriaDescrizione
 ) {
 }

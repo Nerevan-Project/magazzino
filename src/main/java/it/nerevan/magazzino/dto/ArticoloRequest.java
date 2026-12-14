@@ -28,8 +28,6 @@ public record ArticoloRequest(
         BigDecimal prezzo,
 
         @NotNull(message = "La categoria è obbligatoria")
-        Long categoriaId,
-
-        Long ubicazioneId
+        Long categoriaId
 ) {
 }

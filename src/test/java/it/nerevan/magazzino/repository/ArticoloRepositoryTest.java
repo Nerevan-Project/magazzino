@@ -2,7 +2,9 @@ package it.nerevan.magazzino.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.springframework.context.annotation.Import;
 
+import it.nerevan.magazzino.TestcontainersConfiguration;
 import java.math.BigDecimal;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +19,7 @@ import it.nerevan.magazzino.model.Categoria;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import(TestcontainersConfiguration.class)
 class ArticoloRepositoryTest {
 
     @Autowired

@@ -1,5 +1,7 @@
 package it.nerevan.magazzino.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,13 +13,8 @@ import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
 import it.nerevan.magazzino.exception.RiferimentoNonValidoException;
 import it.nerevan.magazzino.model.Articolo;
 import it.nerevan.magazzino.model.Categoria;
-import it.nerevan.magazzino.model.Ubicazione;
 import it.nerevan.magazzino.repository.ArticoloRepository;
 import it.nerevan.magazzino.repository.CategoriaRepository;
-import it.nerevan.magazzino.repository.UbicazioneRepository;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import it.nerevan.magazzino.dto.PaginaResponse;
 
 @Service
 @Transactional(readOnly = true)
@@ -25,14 +22,11 @@ public class ArticoloService {
 
     private final ArticoloRepository articoloRepository;
     private final CategoriaRepository categoriaRepository;
-    private final UbicazioneRepository ubicazioneRepository;
 
     public ArticoloService(ArticoloRepository articoloRepository,
-                           CategoriaRepository categoriaRepository,
-                           UbicazioneRepository ubicazioneRepository) {
+                           CategoriaRepository categoriaRepository) {
         this.articoloRepository = articoloRepository;
         this.categoriaRepository = categoriaRepository;
-        this.ubicazioneRepository = ubicazioneRepository;
     }
 
     public PaginaResponse<ArticoloResponse> cerca(String testo, String categoria, Pageable pageable) {
@@ -51,7 +45,6 @@ public class ArticoloService {
 
         Articolo articolo = new Articolo(request.codice(), request.descrizione(),
                 request.unitaMisura(), request.prezzo(), cercaCategoria(request.categoriaId()));
-        articolo.setUbicazione(cercaUbicazione(request.ubicazioneId()));
 
         Articolo salvato = articoloRepository.save(articolo);
         return toResponse(salvato);
@@ -67,7 +60,6 @@ public class ArticoloService {
         articolo.setUnitaMisura(request.unitaMisura());
         articolo.setPrezzo(request.prezzo());
         articolo.setCategoria(cercaCategoria(request.categoriaId()));
-        articolo.setUbicazione(cercaUbicazione(request.ubicazioneId()));
         return toResponse(articoloRepository.save(articolo));
     }
 
@@ -89,14 +81,6 @@ public class ArticoloService {
                 .orElseThrow(() -> new RiferimentoNonValidoException("Categoria", categoriaId));
     }
 
-    private Ubicazione cercaUbicazione(Long ubicazioneId) {
-        if (ubicazioneId == null) {
-            return null;
-        }
-        return ubicazioneRepository.findById(ubicazioneId)
-                .orElseThrow(() -> new RiferimentoNonValidoException("Ubicazione", ubicazioneId));
-    }
-
     private void verificaCodiceLibero(String codice, Long idDaEscludere) {
         boolean giaUsato = (idDaEscludere == null)
                 ? articoloRepository.existsByCodiceIgnoreCase(codice)
@@ -107,7 +91,6 @@ public class ArticoloService {
     }
 
     private ArticoloResponse toResponse(Articolo articolo) {
-        Ubicazione ubicazione = articolo.getUbicazione();
         return new ArticoloResponse(
                 articolo.getId(),
                 articolo.getCodice(),
@@ -115,7 +98,6 @@ public class ArticoloService {
                 articolo.getUnitaMisura(),
                 articolo.getPrezzo(),
                 articolo.getCategoria().getCodice(),
-                articolo.getCategoria().getDescrizione(),
-                ubicazione != null ? ubicazione.getCodice() : null);
+                articolo.getCategoria().getDescrizione());
     }
 }

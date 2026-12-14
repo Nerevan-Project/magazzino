@@ -20,7 +20,6 @@ public interface ArticoloRepository extends JpaRepository<Articolo, Long> {
     @Query("""
             select a from Articolo a
             join fetch a.categoria c
-            left join fetch a.ubicazione
             where (:testo is null
                    or a.codice like concat('%', :testo, '%')
                    or a.descrizione like concat('%', :testo, '%'))
@@ -31,6 +30,6 @@ public interface ArticoloRepository extends JpaRepository<Articolo, Long> {
                          Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = {"categoria", "ubicazione"})
+    @EntityGraph(attributePaths = {"categoria"})
     Optional<Articolo> findById(Long id);
 }

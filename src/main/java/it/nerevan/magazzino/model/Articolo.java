@@ -36,10 +36,6 @@ public class Articolo {
     @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ubicazione_id")
-    private Ubicazione ubicazione;
-
     protected Articolo() {
         // richiesto da JPA
     }
@@ -95,13 +91,5 @@ public class Articolo {
 
     public void setCategoria(Categoria categoria) {
         this.categoria = categoria;
-    }
-
-    public Ubicazione getUbicazione() {
-        return ubicazione;
-    }
-
-    public void setUbicazione(Ubicazione ubicazione) {
-        this.ubicazione = ubicazione;
     }
 }

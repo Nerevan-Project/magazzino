@@ -1,8 +1,8 @@
 package it.nerevan.magazzino.exception;
 
-public class RiferimentoNonValidoException extends RuntimeException {
+public class RiferimentoNonValidoException extends RichiestaNonValidaException {
 
     public RiferimentoNonValidoException(String entita, Long id) {
-        super(entita + " con id " + id + " inesistente");
+        super("Riferimento non valido", entita + " con id " + id + " inesistente");
     }
 }

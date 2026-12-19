@@ -1,8 +1,8 @@
 package it.nerevan.magazzino.exception;
 
-public class ArticoloNonTrovatoException extends RuntimeException {
+public class ArticoloNonTrovatoException extends RisorsaNonTrovataException {
 
     public ArticoloNonTrovatoException(Long id) {
-        super("Articolo con id " + id + " non trovato");
+        super("Articolo non trovato", "Articolo con id " + id + " non trovato");
     }
 }

@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import it.nerevan.magazzino.exception.GiacenzaInsufficienteException;
 
 @Entity
@@ -31,6 +32,10 @@ public class Giacenza {
 
     @Column(nullable = false, precision = 12, scale = 3)
     private BigDecimal quantita;
+
+    @Version
+    @Column(nullable = false)
+    private Long versione;
 
     protected Giacenza() {
         // richiesto da JPA
@@ -84,5 +89,9 @@ public class Giacenza {
 
     public BigDecimal getQuantita() {
         return quantita;
+    }
+
+    public Long getVersione() {
+        return versione;
     }
 }

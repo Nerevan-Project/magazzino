@@ -24,6 +24,8 @@ import it.nerevan.magazzino.exception.GiacenzaInsufficienteException;
 import it.nerevan.magazzino.exception.MovimentoNonValidoException;
 import it.nerevan.magazzino.model.TipoMovimento;
 import it.nerevan.magazzino.service.MovimentoService;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import it.nerevan.magazzino.model.Giacenza;
 
 @WebMvcTest(MovimentoController.class)
 class MovimentoControllerTest {
@@ -114,5 +116,17 @@ class MovimentoControllerTest {
                 .andExpect(jsonPath("$.title").value("Giacenza insufficiente"))
                 .andExpect(jsonPath("$.detail").value(
                         "Giacenza insufficiente per l'articolo ART-001 in MAG01 A-01-01: disponibile 2, richiesta 3"));
+    }
+
+    @Test
+    void conflittoDiConcorrenzaDa409() throws Exception {
+        when(movimentoService.registra(any(MovimentoRequest.class)))
+                .thenThrow(new ObjectOptimisticLockingFailureException(Giacenza.class, 7L));
+
+        mockMvc.perform(post("/api/movimenti")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JSON_TRASFERIMENTO))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Modifica concorrente"));
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.dao.ConcurrencyFailureException;
 
 @RestControllerAdvice
 public class GestoreErroriGlobale {
@@ -67,6 +68,14 @@ public class GestoreErroriGlobale {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "L'operazione viola un vincolo del database (ad esempio un codice già esistente)");
         problema.setTitle("Conflitto sui dati");
+        return problema;
+    }
+
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ProblemDetail gestisciModificaConcorrente(ConcurrencyFailureException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "I dati sono stati modificati da un'altra operazione nello stesso momento. Riprova.");
+        problema.setTitle("Modifica concorrente");
         return problema;
     }
 }

@@ -18,6 +18,10 @@ import it.nerevan.magazzino.repository.ArticoloRepository;
 import it.nerevan.magazzino.repository.GiacenzaRepository;
 import it.nerevan.magazzino.repository.MovimentoRepository;
 import it.nerevan.magazzino.repository.UbicazioneRepository;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 
 @Service
 @Transactional(readOnly = true)
@@ -41,7 +45,15 @@ public class MovimentoService {
     /**
      * Registra un movimento e aggiorna le giacenze, tutto in UNA transazione:
      * o va a buon fine tutto (giacenze + riga di movimento), o non resta niente.
+     *
+     * Se un altro operatore ha modificato la stessa giacenza nel frattempo
+     * (conflitto di concorrenza), il tentativo va in rollback e viene ripetuto
+     * da capo, in una transazione nuova: al massimo 3 tentativi in tutto.
      */
+    @Retryable(
+            retryFor = { ConcurrencyFailureException.class, DataIntegrityViolationException.class },
+            maxAttempts = 3,
+            backoff = @Backoff(delay = 50, multiplier = 2))
     @Transactional
     public MovimentoResponse registra(MovimentoRequest request) {
         verificaUbicazioniPerTipo(request);

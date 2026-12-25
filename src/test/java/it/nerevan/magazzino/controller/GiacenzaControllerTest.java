@@ -20,7 +20,13 @@ import it.nerevan.magazzino.dto.GiacenzeArticoloResponse;
 import it.nerevan.magazzino.exception.ArticoloNonTrovatoException;
 import it.nerevan.magazzino.service.GiacenzaService;
 
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import it.nerevan.magazzino.config.SecurityConfig;
+
 @WebMvcTest(GiacenzaController.class)
+@Import(SecurityConfig.class)
+@WithMockUser
 class GiacenzaControllerTest {
 
     @Autowired

@@ -9,7 +9,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.springframework.context.annotation.Import;
+import it.nerevan.magazzino.config.SecurityConfig;
+
 @WebMvcTest(StatoController.class)
+@Import(SecurityConfig.class)
 class StatoControllerTest {
 
     @Autowired

@@ -12,6 +12,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 
 @RestControllerAdvice
 public class GestoreErroriGlobale {
@@ -76,6 +78,24 @@ public class GestoreErroriGlobale {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "I dati sono stati modificati da un'altra operazione nello stesso momento. Riprova.");
         problema.setTitle("Modifica concorrente");
+        return problema;
+    }
+
+    // ---------- sicurezza (arrivano dai filtri, tramite SecurityConfig) ----------
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail gestisciNonAutenticato(AuthenticationException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED, "Credenziali mancanti o non valide");
+        problema.setTitle("Autenticazione richiesta");
+        return problema;
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail gestisciAccessoNegato(AccessDeniedException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                HttpStatus.FORBIDDEN, "Il tuo ruolo non permette questa operazione");
+        problema.setTitle("Operazione non consentita");
         return problema;
     }
 }

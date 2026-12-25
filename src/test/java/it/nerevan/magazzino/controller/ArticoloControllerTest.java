@@ -38,7 +38,13 @@ import it.nerevan.magazzino.exception.CodiceArticoloDuplicatoException;
 import it.nerevan.magazzino.exception.RiferimentoNonValidoException;
 import it.nerevan.magazzino.service.ArticoloService;
 
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import it.nerevan.magazzino.config.SecurityConfig;
+
 @WebMvcTest(ArticoloController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "ADMIN")
 class ArticoloControllerTest {
 
     private static final String JSON_VALIDO = """

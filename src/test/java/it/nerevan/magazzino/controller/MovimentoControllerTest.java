@@ -27,7 +27,13 @@ import it.nerevan.magazzino.service.MovimentoService;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import it.nerevan.magazzino.model.Giacenza;
 
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import it.nerevan.magazzino.config.SecurityConfig;
+
 @WebMvcTest(MovimentoController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "MAGAZZINIERE")
 class MovimentoControllerTest {
 
     private static final String JSON_TRASFERIMENTO = """
